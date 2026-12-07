@@ -108,7 +108,7 @@ const intents: Intent[] = [
   {
     keys: ["contact", "email", "reach", "hire", "available", "touch", "connect", "linkedin", "github"],
     reply: () =>
-      `${profile.availability}.\n\nEmail: ${profile.email}\nGitHub: ${profile.links.github}\nLinkedIn: ${profile.links.linkedin}\nBlog: ${profile.links.blog}`,
+      `The best way to reach ${profile.firstName}:\n\nEmail: ${profile.email}\nGitHub: ${profile.links.github}\nLinkedIn: ${profile.links.linkedin}\nBlog: ${profile.links.blog}`,
   },
   {
     keys: ["education", "degree", "college", "university", "study", "studied", "graduate", "school"],
