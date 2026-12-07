@@ -1,0 +1,109 @@
+@import "lenis/dist/lenis.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    font-size: 16px;
+  }
+  /* Scale the whole UI (Tailwind sizes are rem-based) on larger screens. */
+  @media (min-width: 1280px) {
+    html { font-size: 17px; }
+  }
+  @media (min-width: 1536px) {
+    html { font-size: 18px; }
+  }
+  @media (min-width: 1920px) {
+    html { font-size: 19px; }
+  }
+
+  body {
+    @apply bg-white font-sans text-zinc-700 antialiased dark:bg-[#09090b] dark:text-zinc-300;
+  }
+
+  ::selection {
+    @apply bg-violet-500/30;
+  }
+
+  /* Hold hero entrance animations until the intro has finished. */
+  html:not(.ready) .animate-fade-up {
+    animation-play-state: paused;
+  }
+
+  /* Custom cursor: hide the system arrow, keep the text caret where typing happens. */
+  html.custom-cursor,
+  html.custom-cursor * {
+    cursor: none !important;
+  }
+
+  html.custom-cursor input,
+  html.custom-cursor textarea {
+    cursor: text !important;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-violet-500/60 ring-offset-2 ring-offset-white dark:ring-offset-[#09090b];
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-zinc-200 bg-white/70 backdrop-blur dark:border-white/[0.08] dark:bg-white/[0.02];
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] text-zinc-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-400;
+  }
+
+  .ai-gradient {
+    @apply bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400;
+  }
+
+  .ai-text {
+    @apply ai-gradient animate-shimmer bg-[length:200%_auto] bg-clip-text text-transparent;
+  }
+
+  .kbd {
+    @apply rounded border border-zinc-300 bg-zinc-100 px-1.5 py-px font-mono text-[10px] text-zinc-500 dark:border-white/15 dark:bg-white/5 dark:text-zinc-400;
+  }
+}
+/* iOS-style "liquid glass" surface (navbar) */
+@layer components {
+  .glass {
+    background-color: rgb(255 255 255 / 0.45);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / 0.6);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.8),
+      inset 0 -1px 0 rgb(0 0 0 / 0.04),
+      0 8px 32px -8px rgb(24 24 27 / 0.18);
+  }
+  .glass-strong { background-color: rgb(255 255 255 / 0.65); }
+  .dark .glass {
+    background-color: rgb(24 22 32 / 0.35);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 -1px 0 rgb(0 0 0 / 0.3),
+      0 10px 40px -10px rgb(0 0 0 / 0.7),
+      0 0 0 0.5px rgb(167 139 250 / 0.08);
+  }
+  .dark .glass-strong { background-color: rgb(18 16 26 / 0.6); }
+}
