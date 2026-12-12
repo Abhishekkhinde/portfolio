@@ -3,6 +3,23 @@ import { ChevronRight, GraduationCap } from "lucide-react";
 import clsx from "clsx";
 import { profile } from "../../data/profile";
 import { Reveal } from "../Reveal";
+import { TechIcon } from "../TechIcon";
+
+/** Bullets shown before "show more", so the open role stays scannable. */
+const HIGHLIGHTS_PREVIEW = 4;
+
+const MONO_TINTS = ["from-violet-500 to-indigo-500", "from-sky-500 to-cyan-400", "from-emerald-500 to-teal-400", "from-rose-400 to-orange-400", "from-amber-400 to-yellow-300"];
+
+/** A coloured monogram standing in for the company logo. */
+function Monogram({ name }: { name: string }) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (
+    <span aria-hidden className={clsx("grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-base font-semibold text-white shadow-md", MONO_TINTS[h % MONO_TINTS.length])}>
+      {name[0]}
+    </span>
+  );
+}
 import { Section } from "../Section";
 
 const shortHash = (s: string) => {
@@ -42,6 +59,7 @@ function Gutter({ branch, head, last }: { branch?: boolean; head: boolean; last:
 
 export function Experience() {
   const [open, setOpen] = useState<Set<number>>(() => new Set([0]));
+  const [full, setFull] = useState<Set<number>>(() => new Set());
   const jobs = profile.experience;
   const allOpen = open.size === jobs.length;
 
@@ -85,6 +103,7 @@ export function Experience() {
                     size={15}
                     className={clsx("mt-1 shrink-0 text-zinc-400 transition-transform", isOpen && "rotate-90", !hasDetails && "opacity-0")}
                   />
+                  <Monogram name={job.company} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs">
                       <span className="text-amber-600 dark:text-amber-300">{shortHash(job.company + job.role)}</span>
@@ -101,17 +120,26 @@ export function Experience() {
                       <span className="text-violet-600 dark:text-violet-400">{job.company}</span>
                     </h3>
                     {!isOpen && job.summary && <p className="mt-1 truncate text-sm text-zinc-500">{job.summary}</p>}
+                    {!isOpen && !!job.stack?.length && (
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-zinc-500 dark:text-zinc-400">
+                        {job.stack.slice(0, 8).map((t) => (
+                          <span key={t} title={t} className="grid h-7 w-7 place-items-center rounded-lg border border-zinc-200 bg-white/60 dark:border-white/10 dark:bg-white/[0.03]">
+                            <TechIcon name={t} size={14} />
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </button>
 
                 {/* animated expand: grid rows 0fr → 1fr */}
                 <div className={clsx("grid transition-[grid-template-rows] duration-300 ease-out", isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                   <div className="overflow-hidden">
-                    <div className="px-3 pb-2 pl-9">
+                    <div className="px-3 pb-2 sm:pl-[5.25rem]">
                       {job.summary && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{job.summary}</p>}
                       {!!job.highlights?.length && (
                         <ul className="mt-3 space-y-2">
-                          {job.highlights.map((h) => (
+                          {(full.has(i) ? job.highlights : job.highlights.slice(0, HIGHLIGHTS_PREVIEW)).map((h) => (
                             <li key={h} className="flex gap-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                               <span className="mt-[3px] font-mono text-xs text-emerald-600 dark:text-emerald-400">+</span>
                               {h}
@@ -119,10 +147,27 @@ export function Experience() {
                           ))}
                         </ul>
                       )}
+                      {(job.highlights?.length ?? 0) > HIGHLIGHTS_PREVIEW && (
+                        <button
+                          onClick={() =>
+                            setFull((s) => {
+                              const n = new Set(s);
+                              n.has(i) ? n.delete(i) : n.add(i);
+                              return n;
+                            })
+                          }
+                          className="mt-2 font-mono text-xs text-violet-600 hover:underline dark:text-violet-400"
+                        >
+                          {full.has(i) ? "show less" : `+ ${job.highlights!.length - HIGHLIGHTS_PREVIEW} more`}
+                        </button>
+                      )}
                       {!!job.stack?.length && (
                         <div className="mt-4 flex flex-wrap gap-1.5">
                           {job.stack.map((t) => (
-                            <span key={t} className="chip">{t}</span>
+                            <span key={t} className="chip gap-1.5">
+                              <TechIcon name={t} size={11} />
+                              {t}
+                            </span>
                           ))}
                         </div>
                       )}

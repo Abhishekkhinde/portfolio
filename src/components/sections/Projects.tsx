@@ -1,11 +1,23 @@
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
-import { ArrowUpRight, ChevronDown, Github, Star, X } from "lucide-react";
+import { ArrowUpRight, Brain, ChevronDown, Github, Globe, Package, Rocket, Smartphone, Sparkles, Star, User, X, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import { profile, projectCategories, type Project, type ProjectCategory } from "../../data/profile";
 import { projectUsesTech } from "../../lib/techMatch";
 import { Reveal } from "../Reveal";
 import { Section } from "../Section";
 import { StoreBadges } from "../StoreBadges";
+import { TechIcon, hasBrand } from "../TechIcon";
+
+/** Cover art per category: a gradient and an icon, so cards read at a glance. */
+const COVERS: Record<ProjectCategory, { icon: LucideIcon; bg: string }> = {
+  apps: { icon: Smartphone, bg: "from-violet-500/80 to-indigo-500/80" },
+  features: { icon: Sparkles, bg: "from-sky-500/80 to-cyan-400/80" },
+  sdks: { icon: Package, bg: "from-emerald-500/80 to-teal-400/80" },
+  devops: { icon: Rocket, bg: "from-orange-500/80 to-amber-400/80" },
+  ai: { icon: Brain, bg: "from-fuchsia-500/80 to-pink-500/80" },
+  web: { icon: Globe, bg: "from-blue-500/80 to-sky-400/80" },
+  personal: { icon: User, bg: "from-zinc-500/80 to-zinc-400/80" },
+};
 
 type Filter = "all" | ProjectCategory;
 
@@ -30,6 +42,29 @@ function onCardLeave(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.transform = "";
 }
 
+function Cover({ p }: { p: Project }) {
+  const { icon: Icon, bg } = COVERS[p.category];
+  const logos = p.stack.filter(hasBrand).slice(0, 3);
+  return (
+    <div className={clsx("relative -mx-3 -mt-3 flex h-28 items-center justify-between overflow-hidden rounded-xl bg-gradient-to-br px-5 text-white", bg)}>
+      <div aria-hidden className="absolute inset-0 opacity-25 [background-image:radial-gradient(rgb(255_255_255/0.6)_1px,transparent_1px)] [background-size:14px_14px]" />
+      <Icon aria-hidden className="absolute -bottom-6 -right-4 h-28 w-28 rotate-[-12deg] opacity-15" strokeWidth={1.25} />
+      <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-white/20 shadow-lg ring-1 ring-white/30 backdrop-blur transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+        <Icon size={26} strokeWidth={1.75} />
+      </span>
+      {logos.length > 0 && (
+        <div className="relative flex -space-x-2">
+          {logos.map((t) => (
+            <span key={t} title={t} className="grid h-9 w-9 place-items-center rounded-full bg-white text-zinc-900 shadow-md ring-2 ring-white/40">
+              <TechIcon name={t} size={17} />
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ProjectCard({ p, index }: { p: Project; index: number }) {
   return (
     <article
@@ -46,7 +81,8 @@ function ProjectCard({ p, index }: { p: Project; index: number }) {
           className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           style={{ background: "radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgb(139 92 246 / 0.12), transparent 65%)" }}
         />
-        <div className="flex items-start justify-between gap-3">
+        <Cover p={p} />
+        <div className="mt-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="truncate text-[0.9375rem] font-medium text-zinc-900 dark:text-white">{p.name}</h3>
@@ -67,11 +103,14 @@ function ProjectCard({ p, index }: { p: Project; index: number }) {
             )}
           </div>
         </div>
-        <p className="mt-3 flex-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{p.description}</p>
+        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" title={p.description}>{p.description}</p>
         <StoreBadges stores={p.stores} appName={p.name} size="sm" className="relative mt-4" />
         <div className="mt-4 flex flex-wrap gap-1.5">
           {p.stack.map((t) => (
-            <span key={t} className="chip">{t}</span>
+            <span key={t} className="chip gap-1.5">
+              <TechIcon name={t} size={11} />
+              {t}
+            </span>
           ))}
         </div>
       </div>

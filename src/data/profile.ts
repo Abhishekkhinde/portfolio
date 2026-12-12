@@ -105,9 +105,9 @@ export const profile = {
         "Own architecture, solutioning and system design for new features, from API contracts to app structure.",
         "Clinician app: 30+ feature modules on Clean Architecture + BLoC, with the most work in appointments, tasks, patient management, RPM, consents and medications.",
         "Patient app: built benefits & digital wallet, reimbursements, lab appointments, health articles, onboarding, multi-language support and RPM.",
-        "Allara patient app: built lab scheduling, recipes, blog, scheduling and dashboard features, Stytch authentication, and its Codemagic + Shorebird release setup.",
+        "Allara patient app: built lab scheduling, recipes, blog, scheduling and dashboard features, and its Codemagic + Shorebird release setup.",
         "Real-time features over WebSockets (Socket.IO): built the shared chat SDK, live messaging and reliable socket reconnection.",
-        "Telehealth (tele module): 100ms video visits, guest invites, Twilio dial-in, video-quality reporting; contributed to the team's 100ms Flutter fork.",
+        "Telehealth (tele module): 100ms video visits, guest invites, a LiveKit fallback, video-quality reporting; contributed to the team's 100ms Flutter fork.",
         "AI engineering: worked on the AI Scribe module, running AI on visit transcripts to produce summaries, and use AI daily for planning, coding and review.",
         "Own the release process and CI/CD: Codemagic pipelines, automated builds and PR quality checks, App Store / Play Store releases, and over-the-air code push patches with Shorebird across 3 apps.",
         "Monitor production health with Datadog error tracking, keeping noisy third-party logs out of alerts.",
@@ -212,8 +212,8 @@ export const profile = {
       category: "apps",
       featured: true,
       description:
-        "Patient app built for Allara: scheduling, lab scheduling, recipes, blog, chat and dashboard, with Stytch authentication, Codemagic CI/CD and Shorebird code push.",
-      stack: ["Flutter", "BLoC", "Stytch", "Codemagic", "Shorebird"],
+        "Patient app built for Allara: scheduling, lab scheduling, recipes, blog, chat and dashboard, with Codemagic CI/CD and Shorebird code push.",
+      stack: ["Flutter", "BLoC", "Codemagic", "Shorebird"],
       stores: {
         appStore: "https://apps.apple.com/us/app/allara/id1660816488",
         playStore: "https://play.google.com/store/apps/details?id=dev.azo.allara",
@@ -227,8 +227,8 @@ export const profile = {
       category: "features",
       featured: true,
       description:
-        "100ms video rooms with guest invites, Twilio phone dial-in, participant status, video-quality reporting and a LiveKit fallback. Contributed to the team's 100ms Flutter fork.",
-      stack: ["Flutter", "100ms", "Twilio", "BLoC"],
+        "100ms video rooms with guest invites, participant status, video-quality reporting and a LiveKit fallback. Contributed to the team's 100ms Flutter fork.",
+      stack: ["Flutter", "100ms", "LiveKit", "BLoC"],
     },
     {
       name: "Field-staff Location Tracking",
@@ -266,7 +266,7 @@ export const profile = {
       stack: ["Flutter", "WebSockets", "Socket.IO", "BLoC"],
     },
     {
-      name: "Azo Design System",
+      name: "Design System",
       tagline: "Shared Flutter UI kit",
       category: "sdks",
       description:
@@ -424,10 +424,10 @@ export const profile = {
 
   skills: [
     { label: "Mobile", items: ["Flutter", "Dart", "BLoC / Cubit", "Provider", "Clean Architecture", "Responsive UI", "iOS & Android release"] },
-    { label: "Languages", items: ["Dart", "TypeScript", "Java", "C"] },
-    { label: "Web", items: ["React", "TypeScript", "Vite", "Tailwind CSS"] },
-    { label: "Real-time & media", items: ["WebSockets", "Socket.IO", "Telehealth video (100ms)", "Twilio dial-in", "Background geolocation", "Google Maps"] },
-    { label: "Backend & data", items: ["REST APIs", "Firebase", "Hive", "JSON", "Stytch auth", "Datadog"] },
+    { label: "Languages", items: ["Dart", "JavaScript", "TypeScript", "Java", "C"] },
+    { label: "Web", items: ["React", "JavaScript", "TypeScript", "Vite", "Tailwind CSS"] },
+    { label: "Real-time & media", items: ["WebSockets", "Socket.IO", "Telehealth video (100ms)", "LiveKit", "Background geolocation", "Google Maps"] },
+    { label: "Backend & data", items: ["REST APIs", "Firebase", "Hive", "JSON", "Auth0", "Keycloak", "Datadog"] },
     { label: "Leadership", items: ["Team leadership", "Sprint planning", "System design", "Solution architecture", "Mentoring"] },
     { label: "Release & DevOps", items: ["CI/CD", "Codemagic", "Shorebird code push (OTA updates)", "App Store & Play Store releases", "PR quality checks", "Release planning"] },
     { label: "Practices", items: ["Git", "Design systems", "Localization (l10n)", "Debugging", "Code review", "Technical writing"] },

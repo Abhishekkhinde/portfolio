@@ -46,7 +46,7 @@ messages, file names or code leave the repos. Re-run it whenever you want fresh 
 | **Hero terminal**: `help`, `whoami`, `git log`, `ls projects`, `stats`, `neofetch`, `cd <section>`, `sudo hire-me`…; tab-complete, ↑/↓ history; questions go to the assistant | `components/Terminal.tsx` |
 | **Experience as a git graph**: expandable commits, side branch for overlapping roles, `--verbose` toggle | `components/sections/Experience.tsx` |
 | **Projects**: category tabs, cursor spotlight + 3D tilt, "show all" | `components/sections/Projects.tsx` |
-| **How I build**: run a REST or WebSocket request through Clean Architecture layers, with code per layer | `components/sections/Architecture.tsx` |
+| **How I build**: run a REST, WebSocket or streaming AI-assistant request through Clean Architecture layers, with code per layer | `components/sections/Architecture.tsx` |
 | **Activity**: real commit heatmap, count-up stats, repo & weekday bars, table view | `components/sections/Activity.tsx` |
 | **Skills ↔ projects**: click a skill to see the projects that use it | `components/sections/Skills.tsx`, `lib/techMatch.ts` |
 | **Neural-network hero background** (canvas, reacts to the cursor, pauses off-screen) | `components/NeuralBackground.tsx` |
