@@ -4,7 +4,7 @@ import { profile } from "../data/profile";
 import { markAppReady } from "../hooks/useAppReady";
 
 /**
- * Opening screen: glowing particles fly in and form the name.
+ * Opening screen: glowing particles fly in and form a phone home screen.
  *   - moving the pointer (mouse or finger) scatters them; they spring back;
  *   - press and hold anywhere (or hold Space) to fill the launch bar; when full,
  *     the particles burst outward and the curtain opens onto the site;
@@ -36,30 +36,65 @@ function colorAt(t: number) {
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(", ")})`;
 }
 
-/** Points on the name, rendered into an offscreen canvas and sampled every `gap` px. */
-function sampleName(w: number, h: number) {
-  const lines = w < 720 ? profile.name.split(" ") : [profile.name];
+const CY = 0.44; // vertical centre of the phone, as a fraction of the screen height
+const GAP = 4; // sampling step: one particle every GAP px of the drawing
+
+/**
+ * A phone home screen drawn into an offscreen canvas (frame, notch, a chart
+ * widget, app icons, dock, home bar) and sampled every GAP px. Each point gets
+ * a colour along the phone's diagonal.
+ */
+function samplePhone(w: number, h: number) {
+  const ph = Math.min(h * 0.58, 600);
+  const pw = ph * 0.49;
+  const x0 = w / 2 - pw / 2;
+  const y0 = h * CY - ph / 2;
   const off = document.createElement("canvas");
   off.width = w;
   off.height = h;
   const g = off.getContext("2d", { willReadFrequently: true })!;
-  const font = (px: number) => `800 ${px}px "Inter Variable", system-ui, sans-serif`;
-  g.font = font(100);
-  const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-  const size = Math.min((w * 0.84 * 100) / widest, (h * 0.42) / lines.length);
-  g.font = font(size);
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillStyle = "#fff";
-  const lineH = size * 1.05;
-  const top = h * 0.44 - ((lines.length - 1) * lineH) / 2;
-  lines.forEach((l, i) => g.fillText(l, w / 2, top + i * lineH));
+  g.fillStyle = g.strokeStyle = "#fff";
+  const box = (x: number, y: number, bw: number, bh: number, r: number, fill = true) => {
+    g.beginPath();
+    g.roundRect(x, y, bw, bh, r);
+    if (fill) g.fill();
+    else g.stroke();
+  };
 
-  const gap = w < 720 ? 4 : 5;
+  g.lineWidth = GAP * 1.6;
+  box(x0, y0, pw, ph, pw * 0.16, false); // frame
+  box(w / 2 - pw * 0.15, y0 + ph * 0.035, pw * 0.3, ph * 0.035, ph); // notch
+
+  const pad = pw * 0.11;
+  const inner = pw - pad * 2;
+  // chart widget: an outlined card with rising bars
+  const cardY = y0 + ph * 0.12;
+  const cardH = ph * 0.17;
+  g.lineWidth = GAP * 0.9;
+  box(x0 + pad, cardY, inner, cardH, pw * 0.06, false);
+  [0.35, 0.55, 0.45, 0.75, 0.9].forEach((v, i) => {
+    const bw = inner * 0.1;
+    const bh = cardH * 0.62 * v;
+    box(x0 + pad + inner * 0.12 + i * inner * 0.16, cardY + cardH * 0.82 - bh, bw, bh, 2);
+  });
+  // app icons: 4 × 3 grid
+  const icon = inner / (4 + 3 * 0.38);
+  const step = icon * 1.38;
+  const gridY = cardY + cardH + ph * 0.05;
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 4; c++) box(x0 + pad + c * step, gridY + r * step, icon, icon, icon * 0.28);
+  // dock with four icons, then the home indicator
+  const dockY = y0 + ph * 0.8;
+  box(x0 + pad * 0.7, dockY, pw - pad * 1.4, icon * 1.5, icon * 0.5, false);
+  for (let c = 0; c < 4; c++) box(x0 + pad + c * step, dockY + icon * 0.25, icon, icon, icon * 0.28);
+  box(w / 2 - pw * 0.17, y0 + ph * 0.94, pw * 0.34, GAP, GAP);
+
   const data = g.getImageData(0, 0, w, h).data;
-  const points: [number, number][] = [];
-  for (let y = 0; y < h; y += gap) {
-    for (let x = 0; x < w; x += gap) if (data[(y * w + x) * 4 + 3] > 128) points.push([x, y]);
+  const points: [number, number, string][] = [];
+  for (let y = 0; y < h; y += GAP) {
+    for (let x = 0; x < w; x += GAP) {
+      if (data[(y * w + x) * 4 + 3] > 128) points.push([x, y, colorAt(((x - x0) / pw + (y - y0) / ph) / 2)]);
+    }
   }
   return points;
 }
@@ -93,9 +128,9 @@ export function Intro() {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const points = sampleName(w, h);
+      const points = samplePhone(w, h);
       // keep existing particles where they are and only give them new targets
-      particles = points.map(([tx, ty], i) => {
+      particles = points.map(([tx, ty, color], i) => {
         const p = particles[i];
         return {
           x: p ? p.x : Math.random() * w,
@@ -104,7 +139,7 @@ export function Intro() {
           vy: p ? p.vy : 0,
           tx,
           ty,
-          color: colorAt(tx / w),
+          color,
         };
       });
     };
@@ -114,7 +149,7 @@ export function Intro() {
       burstAt = performance.now();
       for (const p of particles) {
         const dx = p.x - w / 2;
-        const dy = p.y - h * 0.44;
+        const dy = p.y - h * CY;
         const d = Math.hypot(dx, dy) || 1;
         const speed = 8 + Math.random() * 14;
         p.vx = (dx / d) * speed;
@@ -145,7 +180,7 @@ export function Intro() {
             p.vx += (dx / d) * f;
             p.vy += (dy / d) * f;
           }
-          // holding pulls the name in tighter, like a spring being loaded
+          // holding pulls the phone in tighter, like a spring being loaded
           const k = SPRING * (1 + hold * 2);
           p.vx = (p.vx + (p.tx - p.x) * k) * FRICTION;
           p.vy = (p.vy + (p.ty - p.y) * k) * FRICTION;
@@ -188,9 +223,7 @@ export function Intro() {
       if (e.key === " ") holding = false;
     };
 
-    let cancelled = false;
     const teardown = () => {
-      cancelled = true;
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", layout);
       window.removeEventListener("pointermove", onMove);
@@ -200,12 +233,8 @@ export function Intro() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-    // Wait for the font so the name is sampled in Inter, not the fallback.
-    document.fonts.load('800 100px "Inter Variable"').finally(() => {
-      if (cancelled) return;
-      layout();
-      frame = requestAnimationFrame(tick);
-    });
+    layout();
+    frame = requestAnimationFrame(tick);
     window.addEventListener("resize", layout);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerdown", onDown);
