@@ -6,12 +6,13 @@ import { Reveal } from "../Reveal";
 import { Section } from "../Section";
 
 /**
- * Interactive Clean Architecture walkthrough: pick a scenario, press Run, and
- * watch a request travel through the layers. Click any node to read its code.
+ * Interactive Clean Architecture walkthrough: pick a scenario (REST, WebSocket
+ * or a streaming AI assistant), press Run, and watch a request travel through
+ * the layers. Click any node to read its code.
  */
 
 type NodeId = "ui" | "bloc" | "usecase" | "repo" | "source" | "api";
-type Scenario = "rest" | "socket";
+type Scenario = "rest" | "socket" | "ai";
 
 const NODES: { id: NodeId; name: string; layer: string }[] = [
   { id: "ui", name: "Widget", layer: "presentation" },
@@ -21,6 +22,10 @@ const NODES: { id: NodeId; name: string; layer: string }[] = [
   { id: "source", name: "Data source", layer: "data" },
   { id: "api", name: "Backend", layer: "external" },
 ];
+
+// The AI scenario's external node is the backend that calls the model.
+const nodeName = (id: NodeId, scenario: Scenario) =>
+  id === "api" && scenario === "ai" ? "Backend + LLM" : NODES.find((n) => n.id === id)!.name;
 
 const LAYERS = [
   { label: "presentation", span: "col-span-2", color: "border-violet-500/40 text-violet-600 dark:text-violet-300" },
@@ -50,6 +55,19 @@ const STEPS: Record<Scenario, { node: NodeId; msg: string; ms: number }[]> = {
     { node: "bloc", msg: "emit.forEach(stream)  →  ChatState(messages: [...])", ms: 5 },
     { node: "ui", msg: "new bubble animates in  ·  list stays at bottom", ms: 21 },
     { node: "source", msg: "socket dropped?  →  auto-reconnect + re-join room", ms: 5012 },
+  ],
+  ai: [
+    { node: "ui", msg: "ask “What do my lab results mean?”  →  add(AskAssistantEvent(q))", ms: 0 },
+    { node: "bloc", msg: "emit(AssistantThinking())  ·  start a cancellable stream", ms: 3 },
+    { node: "usecase", msg: "AskAssistant.call(q)  ·  attach lab results as context", ms: 5 },
+    { node: "repo", msg: "redact name, DOB, IDs  ·  no PHI leaves the device in the prompt", ms: 7 },
+    { node: "source", msg: "POST /ai/chat  (SSE)  ·  API key lives on the server, never in the app", ms: 9 },
+    { node: "api", msg: "backend → Claude  ·  system prompt + guardrails + tool: getLabRanges", ms: 412 },
+    { node: "source", msg: "event: delta  →  “Your HbA1c of 5.4% is…”", ms: 640 },
+    { node: "repo", msg: "delta.toEntity()  ·  stream of AnswerChunk", ms: 641 },
+    { node: "bloc", msg: "emit.forEach  →  AssistantAnswering(text += chunk)", ms: 642 },
+    { node: "ui", msg: "words type in live  ·  “not medical advice” + “ask your clinician” chips", ms: 655 },
+    { node: "api", msg: "event: done  ·  1,284 tokens  ·  logged for evals, PHI-free", ms: 2310 },
   ],
 };
 
@@ -204,6 +222,94 @@ Stream<MessageEntity> messages(String roomId) {
 }`,
     },
   },
+  ai: {
+    ui: {
+      file: "assistant_screen.dart",
+      code: `BlocBuilder<AssistantBloc, AssistantState>(
+  builder: (context, state) => switch (state) {
+    AssistantThinking() => const TypingDots(),
+    AssistantAnswering(:final text) => AnswerBubble(
+        text,                       // grows as tokens stream in
+        footer: const DisclaimerChips(), // not medical advice · ask a clinician
+      ),
+    AssistantError() => ErrorView(context.l10n.assistantUnavailable),
+    _ => AskField(
+        onSubmit: (q) => context.read<AssistantBloc>().add(AskAssistantEvent(q)),
+      ),
+  },
+)`,
+    },
+    bloc: {
+      file: "assistant_bloc.dart",
+      code: `on<AskAssistantEvent>(
+  (event, emit) async {
+    emit(AssistantThinking());
+    var text = '';
+    await emit.forEach<AnswerChunk>(
+      _askAssistant(event.question),
+      onData: (chunk) => AssistantAnswering(text += chunk.delta),
+      onError: (_, __) => AssistantError(),
+    );
+  },
+  transformer: restartable(), // a new question cancels the old stream
+);`,
+    },
+    usecase: {
+      file: "ask_assistant.dart",
+      code: `// Domain layer: knows "ask a question", not which model answers it
+class AskAssistant {
+  const AskAssistant(this._assistant, this._labs);
+  final AssistantRepository _assistant;
+  final LabRepository _labs;
+
+  Stream<AnswerChunk> call(String question) async* {
+    final context = await _labs.latestResults();
+    yield* _assistant.ask(question, context: context);
+  }
+}`,
+    },
+    repo: {
+      file: "assistant_repository_impl.dart",
+      code: `@override
+Stream<AnswerChunk> ask(String question, {required LabContext context}) {
+  final prompt = PromptModel(
+    question: question,
+    labs: context.results.map(Redactor.stripIdentifiers).toList(),
+  );
+  return _remote
+      .chat(prompt)
+      .map((delta) => delta.toEntity()); // models stay in data/
+}`,
+    },
+    source: {
+      file: "assistant_remote_data_source.dart",
+      code: `// The app talks to our backend; the LLM key never ships in the app.
+Stream<DeltaModel> chat(PromptModel prompt) async* {
+  final res = await _dio.post<ResponseBody>(
+    '/ai/chat',
+    data: prompt.toJson(),
+    options: Options(responseType: ResponseType.stream),
+  );
+  yield* res.data!.stream
+      .transform(const SseDecoder())
+      .where((e) => e.event == 'delta')
+      .map((e) => DeltaModel.fromJson(e.data));
+}`,
+    },
+    api: {
+      file: "POST /ai/chat  ·  backend → Claude",
+      code: `// server side: auth, rate limit, then stream from the model
+const stream = anthropic.messages.stream({
+  model: "claude-sonnet-5-5",
+  system: CLINICAL_SAFETY_PROMPT,   // explain, never diagnose
+  tools: [getLabRanges],            // reference ranges from our DB
+  messages: [{ role: "user", content: redactedPrompt }],
+});
+
+for await (const delta of stream) res.write(sse("delta", delta));
+res.write(sse("done", { usage }));  // logged for evals, PHI-free`,
+    },
+  },
 };
 
 export function Architecture() {
@@ -244,7 +350,7 @@ export function Architecture() {
     setStep(-1);
     setLog([]);
     setScenario(s);
-    setSelected(s === "rest" ? "bloc" : "source");
+    setSelected(s === "socket" ? "source" : s === "ai" ? "api" : "bloc");
   };
 
   const idx = (id: NodeId) => NODES.findIndex((n) => n.id === id);
@@ -257,7 +363,7 @@ export function Architecture() {
     <Section id="architecture" index="05" title="How I build apps">
       <Reveal>
         <p className="max-w-2xl text-[0.9375rem] leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Every feature I ship follows the same Clean Architecture path. Press <span className="font-mono text-violet-600 dark:text-violet-400">run</span> to watch a request travel through the layers, or click any box to read its code.
+          Every feature I ship follows the same Clean Architecture path, including the AI ones: an LLM is just another data source behind a repository. Press <span className="font-mono text-violet-600 dark:text-violet-400">run</span> to watch a request travel through the layers, or click any box to read its code.
         </p>
       </Reveal>
 
@@ -270,6 +376,7 @@ export function Architecture() {
                 [
                   ["rest", "REST · book a visit"],
                   ["socket", "WebSocket · live chat"],
+                  ["ai", "AI · streaming assistant"],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -324,7 +431,7 @@ export function Architecture() {
                       )}
                     >
                       <span className="block font-mono text-[0.625rem] text-zinc-400 md:hidden">{n.layer}</span>
-                      <span className="block text-sm font-medium text-zinc-900 dark:text-white">{n.name}</span>
+                      <span className="block text-sm font-medium text-zinc-900 dark:text-white">{nodeName(n.id, scenario)}</span>
                       {isActive && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-ping rounded-full bg-violet-500" />}
                     </button>
                     {/* connector to the next node (desktop) */}
@@ -355,13 +462,13 @@ export function Architecture() {
               <ol data-lenis-prevent className="h-[290px] space-y-2 overflow-auto p-4 font-mono text-[0.7188rem] leading-relaxed" aria-live="polite">
                 {log.length === 0 && (
                   <li className="text-zinc-400">
-                    press <span className="text-violet-500">run</span> to trace a {scenario === "rest" ? "request" : "live message"}…
+                    press <span className="text-violet-500">run</span> to trace {scenario === "rest" ? "a request" : scenario === "socket" ? "a live message" : "an AI answer"}…
                   </li>
                 )}
                 {log.map((s, i) => (
                   <li key={i} className="grid animate-fade-up grid-cols-[3.2rem_4.8rem_1fr] gap-2">
                     <span className="text-zinc-400">+{s.ms}ms</span>
-                    <span className="text-violet-600 dark:text-violet-400">{NODES[idx(s.node)].name}</span>
+                    <span className="text-violet-600 dark:text-violet-400">{nodeName(s.node, scenario)}</span>
                     <span className="break-all text-zinc-700 dark:text-zinc-300">{s.msg}</span>
                   </li>
                 ))}
@@ -371,11 +478,12 @@ export function Architecture() {
         </div>
       </Reveal>
 
-      <Reveal className="mt-6 grid gap-3 sm:grid-cols-3">
+      <Reveal className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["One-way dependencies", "Presentation → domain ← data. The domain layer is pure Dart and knows nothing about Flutter or JSON."],
           ["State that fits", "BLoC for business state, ValueNotifier for widget-local UI, Cubit only for timers and streams."],
           ["Built to change", "Every string localized, every color from the design system, and a README per module kept in sync."],
+          ["AI in the loop", "Coding agents work from the team's written conventions, and I review every change they make. In the app, AI is a repository like any other, with PHI redacted and keys kept server-side."],
         ].map(([t, d]) => (
           <div key={t} className="card p-4">
             <p className="text-sm font-medium text-zinc-900 dark:text-white">{t}</p>
