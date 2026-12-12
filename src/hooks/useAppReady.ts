@@ -9,9 +9,10 @@ export function markAppReady() {
 }
 
 export function useAppReady() {
-  const [ready, setReady] = useState(isAppReady);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (ready) return;
+    if (isAppReady()) return setReady(true);
     const on = () => setReady(true);
     window.addEventListener("app-ready", on);
     return () => window.removeEventListener("app-ready", on);
