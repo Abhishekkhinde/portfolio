@@ -33,9 +33,9 @@ const intents: Intent[] = [
       "He built real-time features over WebSockets (Socket.IO): the shared chat SDK used by the clinician and patient apps, with live messaging, socket events handled in BLoC, and reliable reconnection.",
   },
   {
-    keys: ["tele", "telehealth", "video", "call", "100ms", "twilio", "livekit"],
+    keys: ["tele", "telehealth", "video", "call", "100ms", "livekit"],
     reply: () =>
-      "He works on the telehealth (tele) module: 100ms video visits, guest invites, Twilio phone dial-in, participant status and video-quality reporting, with a LiveKit fallback. He also contributed to the team's 100ms Flutter fork.",
+      "He works on the telehealth (tele) module: 100ms video visits, guest invites, participant status and video-quality reporting, with a LiveKit fallback. He also contributed to the team's 100ms Flutter fork.",
   },
   {
     keys: ["patient app", "patient"],
@@ -68,7 +68,7 @@ const intents: Intent[] = [
   {
     keys: ["allara"],
     reply: () =>
-      "Allara is a patient app he built at Azodha: scheduling, lab scheduling, recipes, blog, chat and dashboard, with Stytch authentication, Codemagic CI/CD and Shorebird code push. It is live on the App Store (https://apps.apple.com/us/app/allara/id1660816488) and Google Play (https://play.google.com/store/apps/details?id=dev.azo.allara).",
+      "Allara is a patient app he built at Azodha: scheduling, lab scheduling, recipes, blog, chat and dashboard, with Codemagic CI/CD and Shorebird code push. It is live on the App Store (https://apps.apple.com/us/app/allara/id1660816488) and Google Play (https://play.google.com/store/apps/details?id=dev.azo.allara).",
   },
   {
     keys: ["personal", "side project", "side", "github", "hobby", "own"],

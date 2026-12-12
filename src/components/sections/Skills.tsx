@@ -2,6 +2,7 @@ import { profile } from "../../data/profile";
 import { projectsUsing } from "../../lib/techMatch";
 import { Reveal } from "../Reveal";
 import { SkillsGlobe } from "../SkillsGlobe";
+import { TechIcon } from "../TechIcon";
 import { Section } from "../Section";
 
 export function Skills({ onPickTech }: { onPickTech: (tech: string) => void }) {
@@ -16,28 +17,40 @@ export function Skills({ onPickTech }: { onPickTech: (tech: string) => void }) {
       <Reveal className="overflow-x-clip lg:sticky lg:top-24">
         <SkillsGlobe onPickTech={onPickTech} />
       </Reveal>
-      <div className="card divide-y divide-zinc-200 dark:divide-white/[0.06]">
+      <div className="grid gap-4 sm:grid-cols-2">
         {profile.skills.map((g, i) => (
-          <Reveal key={g.label} delay={i * 50} className="grid gap-3 p-4 sm:grid-cols-[130px_1fr] sm:items-center">
-            <p className="font-mono text-xs text-zinc-500">
+          <Reveal key={g.label} delay={i * 50} className="card p-4">
+            <p className="mb-3 font-mono text-xs text-zinc-500">
               <span className="text-violet-500">{String(i + 1).padStart(2, "0")}</span> {g.label}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-4 gap-1">
               {g.items.map((s) => {
                 const n = projectsUsing(s).length;
+                const body = (
+                  <>
+                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-zinc-100 text-violet-600 transition group-hover:scale-110 dark:bg-white/[0.06] dark:text-violet-300">
+                      <TechIcon name={s} size={18} />
+                    </span>
+                    <span className="line-clamp-2 text-center text-[0.6875rem] leading-tight text-zinc-600 dark:text-zinc-400">{s}</span>
+                    {n > 0 && (
+                      <span className="absolute right-1.5 top-1.5 rounded bg-violet-500/10 px-1 font-mono text-[0.5625rem] text-violet-600 dark:text-violet-300">{n}</span>
+                    )}
+                  </>
+                );
+                const cls =
+                  "group relative flex flex-col items-center gap-1.5 rounded-xl border border-transparent px-1 py-2.5 transition";
                 return n ? (
                   <button
                     key={s}
                     onClick={() => onPickTech(s)}
                     title={`See ${n} project${n === 1 ? "" : "s"} using ${s}`}
-                    className="group inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1 text-sm text-zinc-700 transition hover:-translate-y-0.5 hover:border-violet-400 hover:text-violet-700 hover:shadow-md hover:shadow-violet-500/10 dark:border-white/10 dark:text-zinc-300 dark:hover:border-violet-500/60 dark:hover:text-violet-200"
+                    className={`${cls} hover:-translate-y-0.5 hover:border-violet-400/50 hover:bg-violet-500/[0.04]`}
                   >
-                    {s}
-                    <span className="rounded bg-zinc-100 px-1 font-mono text-[0.625rem] text-zinc-500 transition group-hover:bg-violet-500 group-hover:text-white dark:bg-white/[0.06]">{n}</span>
+                    {body}
                   </button>
                 ) : (
-                  <span key={s} className="rounded-lg border border-dashed border-zinc-200 px-2.5 py-1 text-sm text-zinc-500 dark:border-white/10">
-                    {s}
+                  <span key={s} className={cls}>
+                    {body}
                   </span>
                 );
               })}

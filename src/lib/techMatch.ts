@@ -1,6 +1,6 @@
 import { profile, type Project } from "../data/profile";
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+export const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** "BLoC / Cubit" -> ["bloccubit", "bloc", "cubit"]; "Telehealth video (100ms)" -> [..., "100ms"] */
 function keys(skill: string) {
