@@ -46,16 +46,15 @@ const LOGS: { at: number; text: string; tone?: "cmd" | "ok" }[] = [
 ];
 
 export function Intro() {
-  const [show, setShow] = useState(() => {
-    try {
-      return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      return false;
-    }
-  });
+  // Rendered on the server too, so the page never flashes before the intro covers it.
+  const [show, setShow] = useState(true);
   const [typed, setTyped] = useState(0); // characters typed
   const [build, setBuild] = useState(0); // 0..1 overall build progress
   const doneRef = useRef(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setShow(false);
+  }, []);
 
   useEffect(() => {
     if (!show) {

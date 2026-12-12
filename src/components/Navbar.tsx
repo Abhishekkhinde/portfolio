@@ -3,6 +3,7 @@ import { Moon, Search, Sparkles, Sun } from "lucide-react";
 import clsx from "clsx";
 import { motion } from "motion/react";
 import { profile } from "../data/profile";
+import { useIsMac } from "../hooks/useIsMac";
 import type { Theme } from "../hooks/useTheme";
 
 export const navItems = [
@@ -16,14 +17,13 @@ export const navItems = [
   { id: "contact", label: "Contact" },
 ];
 
-const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-
 export function Navbar({ theme, onToggleTheme, onOpenPalette, onOpenChat }: {
   theme: Theme;
   onToggleTheme: () => void;
   onOpenPalette: () => void;
   onOpenChat: () => void;
 }) {
+  const isMac = useIsMac();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
   const progress = useRef<HTMLSpanElement>(null);

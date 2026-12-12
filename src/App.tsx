@@ -1,3 +1,6 @@
+"use client";
+
+
 import { useCallback, useEffect, useState } from "react";
 import { initSmoothScroll, lockScroll, scrollToId } from "./lib/scroll";
 import { Cursor } from "./components/Cursor";

@@ -2,7 +2,7 @@
 
 Personal portfolio site: clean, developer-focused, with AI-style interactions.
 
-**Stack:** React 18 · TypeScript · Vite 5 · Tailwind CSS 3 · motion · lucide-react · pnpm
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 3 · motion · lucide-react · simple-icons · pnpm
 (same stack as the Azodha web portals)
 
 ## Run
@@ -10,8 +10,8 @@ Personal portfolio site: clean, developer-focused, with AI-style interactions.
 ```bash
 pnpm install
 pnpm dev        # http://localhost:5173
-pnpm build      # outputs static site to dist/
-pnpm preview
+pnpm build      # production build into .next/ (the page is prerendered as static HTML)
+pnpm start      # serve the production build on http://localhost:5173
 ```
 
 ## Edit your content
@@ -67,4 +67,8 @@ messages, file names or code leave the repos. Re-run it whenever you want fresh 
   later, replace `answer()` in `lib/assistant.ts` with a call to your own backend
   (never put an API key in frontend code). The UI already streams.
 - Respects `prefers-reduced-motion`.
-- Static output: deploy `dist/` to Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
+- Next.js entry points: `src/app/layout.tsx` (metadata, fonts, the no-flash theme script) and
+  `src/app/page.tsx`, which renders the client-side `src/App.tsx`. The page is prerendered on the
+  server, so anything that reads `window`, `document` or `navigator` must run in an effect or a
+  handler, not during render (see `hooks/useIsMac.ts`, `hooks/useTheme.ts`).
+- Deploy on Vercel with the **Next.js** framework preset (or any host that runs `next start`).

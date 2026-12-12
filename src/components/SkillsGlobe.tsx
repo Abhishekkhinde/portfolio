@@ -132,7 +132,7 @@ export function SkillsGlobe({ onPickTech }: { onPickTech: (t: string) => void })
           {items.map((s, i) => (
             <button
               key={s.name}
-              ref={(n) => (tags.current[i] = n)}
+              ref={(n) => { tags.current[i] = n; }}
               onClick={() => s.count && onPickTech(s.name)}
               data-cursor={s.count ? `${s.count} proj` : undefined}
               className={

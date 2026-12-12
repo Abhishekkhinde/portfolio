@@ -2,17 +2,18 @@ import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { ArrowRight, Github, Linkedin, Mail, PenLine, Sparkles } from "lucide-react";
 import { profile } from "../../data/profile";
+import { useIsMac } from "../../hooks/useIsMac";
 import { useTypewriter } from "../../hooks/useTypewriter";
 import { Magnetic } from "../Magnetic";
 import { SplitHeadline } from "../SplitHeadline";
 import { Terminal } from "../Terminal";
 
-const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 type Props = { onOpenChat: () => void; onToggleTheme: () => void };
 
 export function Hero({ onOpenChat, onToggleTheme }: Props) {
   const role = useTypewriter(profile.roles);
+  const isMac = useIsMac();
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   // Scroll-linked exit: copy drifts up and fades, terminal lags behind (parallax).
