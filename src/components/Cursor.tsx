@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Dot + trailing ring cursor (mouse only). The ring grows over interactive
- * elements and shows a label from the nearest [data-cursor] attribute.
+ * Code cursor (mouse only): a blinking caret at the pointer, trailed by `<` `/>`
+ * brackets. The brackets spread over interactive elements, close on click, and
+ * wrap the nearest [data-cursor] label into a tag such as <open/>.
  * Positions are written straight to the DOM, so it never re-renders.
  */
 export function Cursor() {
@@ -32,7 +33,7 @@ export function Cursor() {
       const text = tagged?.dataset.cursor ?? "";
       const isInput = !!t?.closest?.("input,textarea");
       hovering = !!interactive;
-      ring.current!.dataset.state = isInput ? "input" : text ? "label" : interactive ? "hover" : "idle";
+      ring.current!.dataset.state = dot.current!.dataset.state = isInput ? "input" : text ? "label" : interactive ? "hover" : "idle";
       if (label.current && label.current.textContent !== text) label.current.textContent = text;
     };
     const onDown = () => ring.current && (ring.current.dataset.pressed = "true");
@@ -66,16 +67,20 @@ export function Cursor() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed left-0 top-0 z-[90] hidden [@media(pointer:fine)]:block">
-      <div ref={dot} className="absolute -left-[3px] -top-[3px] h-1.5 w-1.5 rounded-full bg-violet-500" />
+      <div ref={dot} data-state="idle" className="group absolute left-0 top-0">
+        <div className="-ml-px -mt-2 h-4 w-0.5 animate-blink rounded-full bg-violet-500 group-data-[state=label]:opacity-0" />
+      </div>
       <div ref={ring} data-state="idle" data-pressed="false" className="group absolute left-0 top-0">
         <div
-          className="grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-violet-500/60 transition-all duration-300 ease-out
-            h-8 w-8 group-data-[pressed=true]:scale-75
-            group-data-[state=hover]:h-12 group-data-[state=hover]:w-12 group-data-[state=hover]:border-violet-400 group-data-[state=hover]:bg-violet-500/10
-            group-data-[state=label]:h-16 group-data-[state=label]:w-16 group-data-[state=label]:border-transparent group-data-[state=label]:bg-violet-600
-            group-data-[state=input]:h-6 group-data-[state=input]:w-[3px] group-data-[state=input]:rounded-sm group-data-[state=input]:border-0 group-data-[state=input]:bg-violet-500/50"
+          className="flex -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap font-mono text-sm font-semibold text-violet-500/70 transition-all duration-300 ease-out
+            gap-3 group-data-[pressed=true]:gap-1
+            group-data-[state=hover]:gap-6 group-data-[state=hover]:text-violet-400
+            group-data-[state=label]:gap-0 group-data-[state=label]:rounded-md group-data-[state=label]:bg-violet-600 group-data-[state=label]:px-2 group-data-[state=label]:py-1 group-data-[state=label]:text-white
+            group-data-[state=input]:opacity-0"
         >
-          <span ref={label} className="font-mono text-[10px] font-medium text-white opacity-0 transition-opacity group-data-[state=label]:opacity-100" />
+          <span>&lt;</span>
+          <span ref={label} className="hidden text-[11px] group-data-[state=label]:inline" />
+          <span>/&gt;</span>
         </div>
       </div>
     </div>
