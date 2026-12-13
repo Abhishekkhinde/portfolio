@@ -4,7 +4,8 @@ import { profile } from "../data/profile";
 import { markAppReady } from "../hooks/useAppReady";
 
 /**
- * Opening screen: glowing particles fly in and form a phone home screen.
+ * Opening screen: glowing particles fly in and morph through a phone, a browser
+ * window and a neural network (mobile · web · AI), looping.
  *   - moving the pointer (mouse or finger) scatters them; they spring back;
  *   - press and hold anywhere (or hold Space) to fill the launch bar; when full,
  *     the particles burst outward and the curtain opens onto the site;
@@ -13,7 +14,6 @@ import { markAppReady } from "../hooks/useAppReady";
  */
 
 const HOLD_MS = 900; // press-and-hold time to launch
-const IDLE_MS = 6000; // open by itself after this long without interaction
 const BURST_MS = 650; // particles fly apart before the curtain opens
 const DOT = 2.5; // particle size in px
 const REPEL_RADIUS = 90;
@@ -36,31 +36,27 @@ function colorAt(t: number) {
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(", ")})`;
 }
 
-const CY = 0.44; // vertical centre of the phone, as a fraction of the screen height
+const CY = 0.44; // vertical centre of each scene, as a fraction of the screen height
 const GAP = 4; // sampling step: one particle every GAP px of the drawing
+const THIN = GAP * 1.15; // thinnest stroke that still samples as an unbroken line of dots
+const MORPH_MS = 2000; // each scene holds this long before the particles morph into the next
 
-/**
- * A phone home screen drawn into an offscreen canvas (frame, notch, a chart
- * widget, app icons, dock, home bar) and sampled every GAP px. Each point gets
- * a colour along the phone's diagonal.
- */
-function samplePhone(w: number, h: number) {
+type Box = (x: number, y: number, bw: number, bh: number, r: number, fill?: boolean) => void;
+/** Draws a scene in white and returns its bounds [x, y, width, height]. */
+type Draw = (g: CanvasRenderingContext2D, box: Box, w: number, h: number) => [number, number, number, number];
+
+const dot = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+};
+
+/** Phone home screen: frame, notch, chart widget, app icons, dock, home bar. */
+const drawPhone: Draw = (g, box, w, h) => {
   const ph = Math.min(h * 0.58, 600);
   const pw = ph * 0.49;
   const x0 = w / 2 - pw / 2;
   const y0 = h * CY - ph / 2;
-  const off = document.createElement("canvas");
-  off.width = w;
-  off.height = h;
-  const g = off.getContext("2d", { willReadFrequently: true })!;
-  g.fillStyle = g.strokeStyle = "#fff";
-  const box = (x: number, y: number, bw: number, bh: number, r: number, fill = true) => {
-    g.beginPath();
-    g.roundRect(x, y, bw, bh, r);
-    if (fill) g.fill();
-    else g.stroke();
-  };
-
   g.lineWidth = GAP * 1.6;
   box(x0, y0, pw, ph, pw * 0.16, false); // frame
   box(w / 2 - pw * 0.15, y0 + ph * 0.035, pw * 0.3, ph * 0.035, ph); // notch
@@ -70,12 +66,11 @@ function samplePhone(w: number, h: number) {
   // chart widget: an outlined card with rising bars
   const cardY = y0 + ph * 0.12;
   const cardH = ph * 0.17;
-  g.lineWidth = GAP * 0.9;
+  g.lineWidth = THIN;
   box(x0 + pad, cardY, inner, cardH, pw * 0.06, false);
   [0.35, 0.55, 0.45, 0.75, 0.9].forEach((v, i) => {
-    const bw = inner * 0.1;
     const bh = cardH * 0.62 * v;
-    box(x0 + pad + inner * 0.12 + i * inner * 0.16, cardY + cardH * 0.82 - bh, bw, bh, 2);
+    box(x0 + pad + inner * 0.12 + i * inner * 0.16, cardY + cardH * 0.82 - bh, inner * 0.1, bh, 2);
   });
   // app icons: 4 × 3 grid
   const icon = inner / (4 + 3 * 0.38);
@@ -88,12 +83,102 @@ function samplePhone(w: number, h: number) {
   box(x0 + pad * 0.7, dockY, pw - pad * 1.4, icon * 1.5, icon * 0.5, false);
   for (let c = 0; c < 4; c++) box(x0 + pad + c * step, dockY + icon * 0.25, icon, icon, icon * 0.28);
   box(w / 2 - pw * 0.17, y0 + ph * 0.94, pw * 0.34, GAP, GAP);
+  return [x0, y0, pw, ph];
+};
+
+/** Browser window: title bar with dots, address bar, hero (text, button, image), three cards. */
+const drawBrowser: Draw = (g, box, w, h) => {
+  const bw = Math.min(w * 0.88, h * 0.95, 640);
+  const bh = bw * 0.64;
+  const x0 = w / 2 - bw / 2;
+  const y0 = h * CY - bh / 2;
+  const barH = bh * 0.12;
+  const pad = bw * 0.07;
+  g.lineWidth = GAP * 1.6;
+  box(x0, y0, bw, bh, bw * 0.04, false); // window
+  box(x0, y0 + barH, bw, GAP, 0); // title bar edge
+  for (let i = 0; i < 3; i++) dot(g, x0 + bw * 0.05 + i * bw * 0.04, y0 + barH / 2, bh * 0.022);
+  g.lineWidth = THIN;
+  box(x0 + bw * 0.3, y0 + barH * 0.25, bw * 0.4, barH * 0.5, barH, false); // address bar
+
+  // hero: headline, subline and button on the left, an image on the right
+  const heroY = y0 + barH + bh * 0.1;
+  box(x0 + pad, heroY, bw * 0.42, bh * 0.08, GAP);
+  box(x0 + pad, heroY + bh * 0.13, bw * 0.3, bh * 0.04, GAP);
+  box(x0 + pad, heroY + bh * 0.22, bw * 0.16, bh * 0.08, bh, false);
+  const imgX = x0 + bw * 0.58;
+  const imgW = x0 + bw - pad - imgX;
+  const imgH = bh * 0.32;
+  box(imgX, heroY, imgW, imgH, GAP * 2, false);
+  dot(g, imgX + imgW * 0.3, heroY + imgH * 0.38, imgH * 0.13);
+  g.beginPath();
+  [[0.12, 0.85], [0.48, 0.5], [0.66, 0.68], [0.76, 0.58], [0.9, 0.85]].forEach(([fx, fy]) => g.lineTo(imgX + imgW * fx, heroY + imgH * fy));
+  g.stroke();
+
+  // three content cards along the bottom
+  const cardsY = heroY + imgH + bh * 0.08;
+  const cGap = pad * 0.5;
+  const cardW = (bw - pad * 2 - cGap * 2) / 3;
+  const cardH = y0 + bh - pad * 0.8 - cardsY;
+  for (let i = 0; i < 3; i++) {
+    const cx = x0 + pad + i * (cardW + cGap);
+    box(cx, cardsY, cardW, cardH, GAP * 2, false);
+    box(cx + cardW * 0.12, cardsY + cardH * 0.25, cardW * 0.5, cardH * 0.16, GAP);
+  }
+  return [x0, y0, bw, bh];
+};
+
+/** Neural network: four layers of nodes, every node linked to the next layer. */
+const drawNetwork: Draw = (g, _box, w, h) => {
+  const nw = Math.min(h * 0.62, w * 0.86, 580);
+  const nh = nw * 0.8;
+  const x0 = w / 2 - nw / 2;
+  const y0 = h * CY - nh / 2;
+  const nodes = [3, 5, 5, 2].map((n, li) =>
+    Array.from({ length: n }, (_, i) => [x0 + nw * (0.08 + li * 0.28), y0 + (nh * (i + 0.5)) / n] as const),
+  );
+  g.lineWidth = THIN;
+  nodes.slice(0, -1).forEach((layer, li) => {
+    for (const [ax, ay] of layer)
+      for (const [bx, by] of nodes[li + 1]) {
+        g.beginPath();
+        g.moveTo(ax, ay);
+        g.lineTo(bx, by);
+        g.stroke();
+      }
+  });
+  for (const layer of nodes) for (const [x, y] of layer) dot(g, x, y, nw * 0.04);
+  return [x0, y0, nw, nh];
+};
+
+/** The scenes the particles morph through, with the caption shown under them. */
+const SCENES: { label: string; draw: Draw }[] = [
+  { label: "mobile", draw: drawPhone },
+  { label: "web", draw: drawBrowser },
+  { label: "AI", draw: drawNetwork },
+];
+const IDLE_MS = SCENES.length * MORPH_MS; // open by itself after one full loop without interaction
+
+/** Renders a scene offscreen and samples it every GAP px, colouring points along its diagonal. */
+function sample(draw: Draw, w: number, h: number) {
+  const off = document.createElement("canvas");
+  off.width = w;
+  off.height = h;
+  const g = off.getContext("2d", { willReadFrequently: true })!;
+  g.fillStyle = g.strokeStyle = "#fff";
+  const box: Box = (x, y, bw, bh, r, fill = true) => {
+    g.beginPath();
+    g.roundRect(x, y, bw, bh, r);
+    if (fill) g.fill();
+    else g.stroke();
+  };
+  const [x0, y0, sw, sh] = draw(g, box, w, h);
 
   const data = g.getImageData(0, 0, w, h).data;
   const points: [number, number, string][] = [];
   for (let y = 0; y < h; y += GAP) {
     for (let x = 0; x < w; x += GAP) {
-      if (data[(y * w + x) * 4 + 3] > 128) points.push([x, y, colorAt(((x - x0) / pw + (y - y0) / ph) / 2)]);
+      if (data[(y * w + x) * 4 + 3] > 128) points.push([x, y, colorAt(((x - x0) / sw + (y - y0) / sh) / 2)]);
     }
   }
   return points;
@@ -104,6 +189,7 @@ export function Intro() {
   const [show, setShow] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
+  const labelsRef = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setShow(false);
@@ -114,6 +200,9 @@ export function Intro() {
     let w = 0;
     let h = 0;
     let particles: Particle[] = [];
+    let scenes: [number, number, string][][] = [];
+    let scene = -1;
+    const start = performance.now();
     const pointer = { x: -1e4, y: -1e4 };
     let holding = false;
     let hold = 0; // 0..1
@@ -128,20 +217,22 @@ export function Intro() {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const points = samplePhone(w, h);
-      // keep existing particles where they are and only give them new targets
-      particles = points.map(([tx, ty, color], i) => {
+      scenes = SCENES.map((s) => sample(s.draw, w, h));
+      // enough particles for the biggest scene; keep existing ones where they are
+      const count = Math.max(...scenes.map((pts) => pts.length));
+      particles = Array.from({ length: count }, (_, i) => {
         const p = particles[i];
-        return {
-          x: p ? p.x : Math.random() * w,
-          y: p ? p.y : Math.random() * h,
-          vx: p ? p.vx : 0,
-          vy: p ? p.vy : 0,
-          tx,
-          ty,
-          color,
-        };
+        return p ?? { x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, tx: 0, ty: 0, color: "" };
       });
+      aim(Math.max(scene, 0));
+    };
+
+    /** Point every particle at scene `k`; smaller scenes reuse their points. */
+    const aim = (k: number) => {
+      scene = k;
+      const pts = scenes[k];
+      particles.forEach((p, i) => ([p.tx, p.ty, p.color] = pts[i % pts.length]));
+      labelsRef.current.forEach((el, i) => el && (el.dataset.active = String(i === k)));
     };
 
     const launch = () => {
@@ -162,6 +253,8 @@ export function Intro() {
       last = t;
 
       if (!burstAt) {
+        const k = Math.floor(Math.max(0, t - start) / MORPH_MS) % SCENES.length; // the first frame can predate `start`
+        if (k !== scene) aim(k);
         hold = holding ? Math.min(1, hold + dt / HOLD_MS) : Math.max(0, hold - dt / (HOLD_MS / 2));
         if (hold >= 1 || t - lastActive > IDLE_MS) launch();
       }
@@ -180,7 +273,7 @@ export function Intro() {
             p.vx += (dx / d) * f;
             p.vy += (dy / d) * f;
           }
-          // holding pulls the phone in tighter, like a spring being loaded
+          // holding pulls the scene in tighter, like a spring being loaded
           const k = SPRING * (1 + hold * 2);
           p.vx = (p.vx + (p.tx - p.x) * k) * FRICTION;
           p.vy = (p.vy + (p.ty - p.y) * k) * FRICTION;
@@ -262,7 +355,24 @@ export function Intro() {
           <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0">
             <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-x-0 bottom-[12%] flex flex-col items-center gap-4 px-6 text-center font-mono">
-              <p className="text-xs text-zinc-400 sm:text-sm">{profile.roles.slice(0, 2).join("  ·  ")}</p>
+              <p className="text-xs text-zinc-400 sm:text-sm">
+                {profile.title}
+                <span className="text-zinc-600">  ·  </span>
+                {SCENES.map((s, i) => (
+                  <span key={s.label}>
+                    {i > 0 && <span className="text-zinc-600"> · </span>}
+                    <span
+                      ref={(el) => {
+                        labelsRef.current[i] = el;
+                      }}
+                      data-active={i === 0}
+                      className="text-zinc-600 transition-colors duration-300 data-[active=true]:text-violet-300"
+                    >
+                      {s.label}
+                    </span>
+                  </span>
+                ))}
+              </p>
               <span className="relative h-1 w-44 overflow-hidden rounded-full bg-white/10">
                 <span ref={barRef} className="ai-gradient absolute inset-0 origin-left scale-x-0" />
               </span>
