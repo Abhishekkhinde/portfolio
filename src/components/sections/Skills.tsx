@@ -32,13 +32,10 @@ export function Skills({ onPickTech }: { onPickTech: (tech: string) => void }) {
                       <TechIcon name={s} size={18} />
                     </span>
                     <span className="line-clamp-2 text-center text-[0.6875rem] leading-tight text-zinc-600 dark:text-zinc-400">{s}</span>
-                    {n > 0 && (
-                      <span className="absolute right-1.5 top-1.5 rounded bg-violet-500/10 px-1 font-mono text-[0.5625rem] text-violet-600 dark:text-violet-300">{n}</span>
-                    )}
                   </>
                 );
                 const cls =
-                  "group relative flex flex-col items-center gap-1.5 rounded-xl border border-transparent px-1 py-2.5 transition";
+                  "group flex flex-col items-center gap-1.5 rounded-xl border border-transparent px-1 py-2.5 transition";
                 return n ? (
                   <button
                     key={s}
