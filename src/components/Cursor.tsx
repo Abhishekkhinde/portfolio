@@ -1,13 +1,12 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Code cursor (mouse only): a blinking caret at the pointer, trailed by `<` `/>`
- * brackets. The brackets spread over interactive elements, close on click, and
- * wrap the nearest [data-cursor] label into a tag such as <open/>.
+ * Code cursor (mouse only): `<` `/>` brackets that follow the pointer, spread
+ * over interactive elements, close on click, and wrap the nearest
+ * [data-cursor] label into a tag such as <open/>.
  * Positions are written straight to the DOM, so it never re-renders.
  */
 export function Cursor() {
-  const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
 
@@ -33,7 +32,7 @@ export function Cursor() {
       const text = tagged?.dataset.cursor ?? "";
       const isInput = !!t?.closest?.("input,textarea");
       hovering = !!interactive;
-      ring.current!.dataset.state = dot.current!.dataset.state = isInput ? "input" : text ? "label" : interactive ? "hover" : "idle";
+      ring.current!.dataset.state = isInput ? "input" : text ? "label" : interactive ? "hover" : "idle";
       if (label.current && label.current.textContent !== text) label.current.textContent = text;
     };
     const onDown = () => ring.current && (ring.current.dataset.pressed = "true");
@@ -44,9 +43,8 @@ export function Cursor() {
       pos.x = pos.y = trail.x = trail.y = -100;
     };
     const loop = () => {
-      trail.x += (pos.x - trail.x) * (hovering ? 0.25 : 0.18);
-      trail.y += (pos.y - trail.y) * (hovering ? 0.25 : 0.18);
-      dot.current!.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+      trail.x += (pos.x - trail.x) * (hovering ? 0.4 : 0.35);
+      trail.y += (pos.y - trail.y) * (hovering ? 0.4 : 0.35);
       ring.current!.style.transform = `translate(${trail.x}px, ${trail.y}px)`;
       frame = requestAnimationFrame(loop);
     };
@@ -67,9 +65,6 @@ export function Cursor() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed left-0 top-0 z-[90] hidden [@media(pointer:fine)]:block">
-      <div ref={dot} data-state="idle" className="group absolute left-0 top-0">
-        <div className="-ml-px -mt-2 h-4 w-0.5 animate-blink rounded-full bg-violet-500 group-data-[state=label]:opacity-0" />
-      </div>
       <div ref={ring} data-state="idle" data-pressed="false" className="group absolute left-0 top-0">
         <div
           className="flex -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap font-mono text-sm font-semibold text-violet-500/70 transition-all duration-300 ease-out
