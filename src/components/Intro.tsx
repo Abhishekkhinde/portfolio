@@ -13,12 +13,12 @@ import { markAppReady } from "../hooks/useAppReady";
  *     seconds, so nobody is stuck here. Reduced-motion users skip it entirely.
  */
 
-const HOLD_MS = 900; // press-and-hold time to launch
-const BURST_MS = 650; // particles fly apart before the curtain opens
+const HOLD_MS = 600; // press-and-hold time to launch
+const BURST_MS = 400; // particles fly apart before the curtain opens
 const DOT = 2.5; // particle size in px
 const REPEL_RADIUS = 90;
-const SPRING = 0.022;
-const FRICTION = 0.86;
+const SPRING = 0.05;
+const FRICTION = 0.78;
 
 // Site accent gradient, left to right: violet-500 → fuchsia-500 → cyan-400
 const STOPS: [number, number, number][] = [
@@ -39,7 +39,7 @@ function colorAt(t: number) {
 const CY = 0.44; // vertical centre of each scene, as a fraction of the screen height
 const GAP = 4; // sampling step: one particle every GAP px of the drawing
 const THIN = GAP * 1.15; // thinnest stroke that still samples as an unbroken line of dots
-const MORPH_MS = 2000; // each scene holds this long before the particles morph into the next
+const MORPH_MS = 900; // each scene holds this long before the particles morph into the next
 
 type Box = (x: number, y: number, bw: number, bh: number, r: number, fill?: boolean) => void;
 /** Draws a scene in white and returns its bounds [x, y, width, height]. */
@@ -348,8 +348,8 @@ export function Intro() {
           aria-hidden
         >
           {/* curtain halves */}
-          <motion.div exit={{ y: "-100%" }} transition={{ duration: 0.75, ease: [0.76, 0, 0.24, 1] }} className="absolute inset-x-0 top-0 h-1/2 bg-[#09090b]" />
-          <motion.div exit={{ y: "100%" }} transition={{ duration: 0.75, ease: [0.76, 0, 0.24, 1] }} className="absolute inset-x-0 bottom-0 h-1/2 bg-[#09090b]" />
+          <motion.div exit={{ y: "-100%" }} transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }} className="absolute inset-x-0 top-0 h-1/2 bg-[#09090b]" />
+          <motion.div exit={{ y: "100%" }} transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }} className="absolute inset-x-0 bottom-0 h-1/2 bg-[#09090b]" />
           <div className="pointer-events-none absolute left-1/2 top-[44%] h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/15 blur-[120px]" />
 
           <motion.div exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="absolute inset-0">
