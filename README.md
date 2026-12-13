@@ -3,7 +3,6 @@
 Personal portfolio site: clean, developer-focused, with AI-style interactions.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 3 · motion · lucide-react · simple-icons · pnpm
-(same stack as the Azodha web portals)
 
 ## Run
 
@@ -27,7 +26,7 @@ Resume: drop `resume.pdf` into `public/` and set `resumeUrl: "/resume.pdf"`.
 The Activity section reads `src/data/activity.json`, built from your local git history:
 
 ```bash
-python3 scripts/build-activity.py ~/Desktop/Azodha
+python3 scripts/build-activity.py ~/Desktop/
 ```
 
 It writes **only aggregate counts** (commits per day, per repo, per weekday/hour). No commit
