@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Code cursor (mouse only): `<` `/>` brackets that follow the pointer, spread
- * over interactive elements, close on click, and wrap the nearest
+ * Code cursor (mouse only): `<` `/>` brackets that follow the pointer, grow
+ * over interactive elements, shrink on click, and wrap the nearest
  * [data-cursor] label into a tag such as <open/>.
  * Positions are written straight to the DOM, so it never re-renders.
  */
@@ -68,9 +68,9 @@ export function Cursor() {
       <div ref={ring} data-state="idle" data-pressed="false" className="group absolute left-0 top-0">
         <div
           className="flex -translate-x-1/2 -translate-y-1/2 items-center whitespace-nowrap font-mono text-sm font-semibold text-violet-500/70 transition-all duration-300 ease-out
-            gap-3 group-data-[pressed=true]:gap-1
-            group-data-[state=hover]:gap-6 group-data-[state=hover]:text-violet-400
-            group-data-[state=label]:gap-0 group-data-[state=label]:rounded-md group-data-[state=label]:bg-violet-600 group-data-[state=label]:px-2 group-data-[state=label]:py-1 group-data-[state=label]:text-white
+            group-data-[pressed=true]:scale-90
+            group-data-[state=hover]:scale-125 group-data-[state=hover]:text-violet-400
+            group-data-[state=label]:rounded-md group-data-[state=label]:bg-violet-600 group-data-[state=label]:px-2 group-data-[state=label]:py-1 group-data-[state=label]:text-white
             group-data-[state=input]:opacity-0"
         >
           <span>&lt;</span>
