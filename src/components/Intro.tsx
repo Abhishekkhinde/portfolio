@@ -5,7 +5,7 @@ import { markAppReady } from "../hooks/useAppReady";
 
 /**
  * Opening screen: glowing particles fly in and morph through a phone, a browser
- * window and a neural network (mobile · web · AI), looping.
+ * window, a server rack and a neural network (mobile · web · backend · AI), looping.
  *   - moving the pointer (mouse or finger) scatters them; they spring back;
  *   - press and hold anywhere (or hold Space) to fill the launch bar; when full,
  *     the particles burst outward and the curtain opens onto the site;
@@ -39,7 +39,7 @@ function colorAt(t: number) {
 const CY = 0.44; // vertical centre of each scene, as a fraction of the screen height
 const GAP = 4; // sampling step: one particle every GAP px of the drawing
 const THIN = GAP * 1.15; // thinnest stroke that still samples as an unbroken line of dots
-const MORPH_MS = 900; // each scene holds this long before the particles morph into the next
+const MORPH_MS = 800; // each scene holds this long before the particles morph into the next
 
 type Box = (x: number, y: number, bw: number, bh: number, r: number, fill?: boolean) => void;
 /** Draws a scene in white and returns its bounds [x, y, width, height]. */
@@ -128,6 +128,24 @@ const drawBrowser: Draw = (g, box, w, h) => {
   return [x0, y0, bw, bh];
 };
 
+/** Server rack: three stacked units, each with status lights and drive bays. */
+const drawServer: Draw = (g, box, w, h) => {
+  const rw = Math.min(h * 0.5, w * 0.8, 420);
+  const uh = rw * 0.24;
+  const gap = rw * 0.07;
+  const rh = uh * 3 + gap * 2;
+  const x0 = w / 2 - rw / 2;
+  const y0 = h * CY - rh / 2;
+  for (let i = 0; i < 3; i++) {
+    const uy = y0 + i * (uh + gap);
+    g.lineWidth = GAP * 1.6;
+    box(x0, uy, rw, uh, rw * 0.04, false);
+    for (let l = 0; l < 2; l++) dot(g, x0 + rw * (0.09 + l * 0.08), uy + uh / 2, uh * 0.1);
+    for (let d = 0; d < 4; d++) box(x0 + rw * (0.42 + d * 0.13), uy + uh * 0.3, rw * 0.09, uh * 0.4, GAP);
+  }
+  return [x0, y0, rw, rh];
+};
+
 /** Neural network: four layers of nodes, every node linked to the next layer. */
 const drawNetwork: Draw = (g, _box, w, h) => {
   const nw = Math.min(h * 0.62, w * 0.86, 580);
@@ -155,6 +173,7 @@ const drawNetwork: Draw = (g, _box, w, h) => {
 const SCENES: { label: string; draw: Draw }[] = [
   { label: "mobile", draw: drawPhone },
   { label: "web", draw: drawBrowser },
+  { label: "backend", draw: drawServer },
   { label: "AI", draw: drawNetwork },
 ];
 const IDLE_MS = SCENES.length * MORPH_MS; // open by itself after one full loop without interaction

@@ -53,7 +53,7 @@ messages, file names or code leave the repos. Re-run it whenever you want fresh 
 | **Apps I've shipped**: pinned phone that swaps animated app mockups as you scroll | `components/sections/Showcase.tsx` |
 | Decoding section titles, magnetic buttons, tech marquee, hero scroll parallax | `components/ScrambleText.tsx`, `Magnetic.tsx`, `Marquee.tsx`, `sections/Hero.tsx` |
 | Scroll progress bar, count-up numbers | `components/Navbar.tsx`, `components/CountUp.tsx` |
-| **Interactive particle intro** on every load: glowing particles morph through a phone, a browser window and a neural network (mobile · web · AI) on a loop; the pointer or a finger scatters them; press and hold (or hold Space) to launch, which bursts them and opens the curtain. Enter/Escape skips, and it opens on its own after one loop (about 3 s) | `components/Intro.tsx`, `hooks/useAppReady.ts` |
+| **Interactive particle intro** on every load: glowing particles morph through a phone, a browser window, a server rack and a neural network (mobile · web · backend · AI) on a loop; the pointer or a finger scatters them; press and hold (or hold Space) to launch, which bursts them and opens the curtain. Enter/Escape skips, and it opens on its own after one loop (about 3 s) | `components/Intro.tsx`, `hooks/useAppReady.ts` |
 | **Custom cursor** that changes label over things you can act on (`type`, `run`, `open`, `drag`, `N proj`; desktop only) | `components/Cursor.tsx` (set it with `data-cursor="…"`) |
 | Lenis smooth scrolling (inner scroll areas opt out with `data-lenis-prevent`) | `lib/scroll.ts` |
 | Letter-by-letter hero headline | `components/SplitHeadline.tsx` |
